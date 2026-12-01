@@ -11,7 +11,8 @@
         "./skills/agri-code-review",
         "./skills/agri-commit",
         "./skills/agri-pr",
-        "./skills/agri-pr-fix"
+        "./skills/agri-pr-fix",
+        "./skills/agri-ship"
       ]
     },
     {

@@ -33,6 +33,7 @@ ln -sfn ../.agents/skills ~/.gemini/skills
 | [agri-branch](./skills/agri-branch/README.md) | 為目前工作建立 Git 分支 |
 | [agri-commit](./skills/agri-commit/README.md) | 依照 Conventional Commits 1.0.0 規範建立 Git commit |
 | [agri-pr](./skills/agri-pr/README.md) | 建立以 `develop` 為目標分支的 GitHub Pull Request，供變更審查使用 |
+| [agri-ship](./skills/agri-ship/README.md) | 依序執行開分支、提交、推送與建立 Pull Request 的完整出貨流程 |
 | [agri-code-review](./skills/agri-code-review/README.md) | 快速檢查程式碼變更，找出可確認的問題 |
 | [agri-pr-fix](./skills/agri-pr-fix/README.md) | 修復目前 Pull Request 最新 Code Review 留言中可直接處理的問題 |
 | [agri-build-note](./skills/agri-build-note/README.md) | 列出內部版本 bump 後與上次的差異，產出內部 changelog |
