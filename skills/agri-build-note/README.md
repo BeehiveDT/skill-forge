@@ -1,8 +1,8 @@
 # agri-build-note
 
-一個比較 **上一次版本 bump 到這一次 bump** 之間所有變更的 Claude Code Skill，輸出為 Keep a Changelog 風格的 Markdown 摘要。
+一個比較 **上一次版本 bump 到這一次 bump** 之間所有變更的 Claude Code Skill，產生 Keep a Changelog 風格的 Markdown 草稿，經使用者確認後寫入 `CHANGELOG.md`（若不存在則自動建立）。
 
-適用於在 Laravel 專案中使用 [`ninthday/yaml`](https://packagist.org/packages/ninthday/yaml) 管理版本（`config/version.yaml`）的情境，也支援其他常見版本檔格式。
+適用於在 Laravel 專案中使用 [`ninthday/version`](https://packagist.org/packages/ninthday/version) 管理版本（`config/version.yaml`）的情境，也支援其他常見版本檔格式。
 
 > 這份 README 是給人看的說明文件，Skill 執行時不會載入它；實際規則以同資料夾的 `SKILL.md` 為準。
 
@@ -20,13 +20,14 @@ npx -y skills@latest add BeehiveDT/skill-forge -g -a codex -s agri-build-note
 
 - 讀取版本檔，取得目前版本 `V_current`。
 - 往回追出「版本值上一次不同」的那個 commit，作為錨點 `A`。
-- 列出 `A..HEAD` 之間的所有 commit，歸類後輸出成一段 Markdown。
+- 列出 `A..HEAD` 之間的所有 commit，歸類後先在對話中輸出 Markdown 草稿供確認。
+- 確認後將該版本區塊寫入 `CHANGELOG.md` 的第一個 `# ` 大標題之後（檔案不存在時自動建立）。
 
 ## 這個 Skill 不做什麼
 
 - **不需要 git tag**。它的錨點是版本檔，不是 tag。你可以完全不打 tag。
 - 不會修改版本檔、不會幫你 bump 版本。
-- 不會建立或修改 `CHANGELOG.md`（只會讀取以對齊語言慣例）。
+- 未經使用者確認前不會修改或建立 `CHANGELOG.md`；範圍內無變更時也不會改動檔案。
 - 不是對外的 release notes 產生器——它**保留**內部變更（見下方分類說明）。
 
 ---
@@ -44,7 +45,7 @@ npx -y skills@latest add BeehiveDT/skill-forge -g -a codex -s agri-build-note
                      └───────────  比較範圍  ───────────┘
 ```
 
-輸出的標題就會是 `## v1.3.3 (2026-08-09)`，底下列出這段區間的變更。
+輸出的標題就會是 ``## `v1.3.3` (2026-08-09)``，底下列出這段區間的變更。
 
 ### ⚠️ 執行時機（唯一容易踩雷的地方）
 
@@ -60,7 +61,7 @@ npx -y skills@latest add BeehiveDT/skill-forge -g -a codex -s agri-build-note
 
 | 順序 | 檔案 | 取值方式 |
 | --- | --- | --- |
-| 1 | `config/version.yaml` / `.yml` | `ninthday/yaml` 格式，見下方（Laravel 專案預設） |
+| 1 | `config/version.yaml` / `.yml` | `ninthday/version` 格式，見下方（Laravel 專案預設） |
 | 2 | `pyproject.toml` | `[project].version` 或 `[tool.poetry].version` |
 | 3 | `package.json` | `.version` |
 | 4 | `Cargo.toml` | `[package].version` |
@@ -70,7 +71,7 @@ npx -y skills@latest add BeehiveDT/skill-forge -g -a codex -s agri-build-note
 
 > **注意**：Laravel 專案的 `composer.json` 通常**沒有** `version` 欄位，所以不在偵測清單中。
 
-### `ninthday/yaml` 版本組裝規則
+### `ninthday/version` 版本組裝規則
 
 以這個檔案為例：
 
@@ -93,22 +94,21 @@ current:
 1. 這一輪要納入的 commit 都已進入分支。
 2. 修改 `config/version.yaml` 的 `current`，bump 到新版本（例如 `1.3.2` → `1.3.3`）。
 3. **執行 Skill**（版本檔已改，commit 與否皆可）。
-4. 檢視輸出，需要的話寫進 `CHANGELOG.md` 或內部發布記錄。
+4. 檢視對話中的變更草稿，確認無誤（或要求調整）後，由 Skill 寫入 `CHANGELOG.md`。
 
 ### 觸發方式
 
-在 Claude Code 對話中，用類似說法即可觸發：
+此 Skill 設定了 `disable-model-invocation: true`，不會依對話內容自動觸發，需由使用者手動呼叫（例如輸入 `/agri-build-note`）。需要時可在呼叫時一併附上說明：
 
-- 「列出自上次 bump 以來的變更」
-- 「我剛 bump 版本了，幫我看看這次改了什麼」
-- 「比較這次改版與前一次改版的差異」
-- 「產生這次 bump 的變更摘要」
+- 指定輸出語言：`/agri-build-note 用繁體中文輸出`
+- 指定版本檔：`/agri-build-note 使用 package.json`
+- 保留瑣碎變更：`/agri-build-note 保留 lockfile 與格式化變更`
 
 ---
 
 ## 輸出格式
 
-- 只輸出一段 fenced Markdown code block，沒有前言或結語。
+- 先在對話以一段 fenced Markdown code block 呈現草稿並說明預計更新或建立 `CHANGELOG.md`，等使用者確認後才寫入檔案。
 - 開頭是版本與日期標題 ``## `v<V_current>` (<YYYY-MM-DD>)``（保證只有單一 `v` 前綴），日期為執行當日的 ISO 8601 日曆日期。
 - 只包含**非空**的分類，顯示順序固定為 `Added → Changed → Deprecated → Removed → Fixed → Security → Internal`。
 - breaking change 放進最相關的分類，bullet 前綴 `**Breaking:**`，不另開分類。
@@ -116,7 +116,7 @@ current:
 範例：
 
 ```markdown
-## v1.3.3 (2026-08-09)
+## `v1.3.3` (2026-08-09)
 
 ### Added
 
@@ -130,6 +130,16 @@ current:
 
 - 將感測器讀值邏輯抽成獨立 service
 ```
+
+### 寫入 `CHANGELOG.md` 規則
+
+- 預設寫入 repo 根目錄的 `CHANGELOG.md`（除非使用者另行指定路徑）。
+- `<Repo-name>` 來源：優先由 `git remote get-url origin` 解析 repo 名稱（去掉網址前綴與 `.git`，保留原大小寫）；若無 `origin` remote，退回使用 git 根目錄名稱。
+- **檔案不存在**：自動建立 `CHANGELOG.md`，開頭為 `# <Repo-name> Changelog`，空一行後填入確認的版本區塊。
+- **檔案已存在**：
+  - 先檢查是否已有相同版本號（`v<V_current>`）的 `## ` 區塊；若有，停下來詢問使用者要取代該版本區塊或中止。
+  - 嚴格插入在第一個 `# ` 大標題之後（前後以空行分隔）。
+  - 若既有檔案沒有任何 `# ` 大標題，先在檔案最上方補上 `# <Repo-name> Changelog`，空一行後填入新版本區塊，其後保留原有內容。
 
 ### 分類與內部變更
 
@@ -157,18 +167,22 @@ current:
 | **有未 commit 的程式碼變更** | 範圍只統計到 `HEAD`，未 commit 的程式碼不會納入（僅版本檔可未 commit）。 |
 | **已先 commit 純 bump 變更** | 僅動到版本檔或 `CHANGELOG.md` 的 commit 會自動略過；若混合實質程式變更則保留程式變更。 |
 | **同區間內改動已被 revert** | 以 `git diff <A>..HEAD` 確認無淨變更後自動略過。 |
-| **範圍內無 commit 或過濾後為空** | 不輸出 code block，依輸出語言回傳單行純文字（英文範例：`No changes since the previous bump (v<V_current>).`），不會硬湊內容。 |
-| **第一次記錄 bump（找不到更早的版本）** | 以完整歷史為範圍，省略首次 bump 額外提示語以維持單一 code block 格式，標題仍使用 ``## `v<V_current>` (<YYYY-MM-DD>)``。 |
+| **範圍內無 commit 或過濾後為空** | 不輸出 code block，且不建立也不修改 `CHANGELOG.md`；依輸出語言回傳單行純文字（英文範例：`No changes since the previous bump (v<V_current>).`），不會硬湊內容。 |
+| **第一次記錄 bump（找不到更早的版本）** | 以完整歷史為範圍，省略首次 bump 額外提示語，標題仍使用 ``## `v<V_current>` (<YYYY-MM-DD>)``。 |
 | **只有 `build.number` 變動** | 不算 bump，會被自動跳過，不影響錨點判斷。 |
 | **版本檔異動未進 git 歷史** | 錨點靠 git 歷史尋找，若舊版本從未 commit 過就找不到錨點，會退回完整歷史。 |
 | **多個版本檔並存** | 跨層級時自動採用優先序較高者；僅同層級並存且版本不一致時停下來詢問。 |
 | **大型 diff** | 先看 `--stat`，必要時才讀特定檔案的完整 diff，避免灌爆 context。 |
+| **`CHANGELOG.md` 不存在** | 確認草稿後自動建立，開頭為 `# <Repo-name> Changelog`，空一行接新版本區塊。 |
+| **既有 `CHANGELOG.md` 沒有 `#` 大標題** | 先在最上方補上 `# <Repo-name> Changelog`，再插入新版本區塊並保留原有內容。 |
+| **既有 `CHANGELOG.md` 在 `#` 後有前言文字** | 嚴格插入在第一個 `# ` 大標題正後方（前言之前）。 |
+| **既有 `CHANGELOG.md` 已有相同版本號** | 停下來詢問使用者要取代既有版本區塊或中止，不會直接覆寫或重複插入。 |
 
 ---
 
 ## 關於 git tag（選配）
 
-這個 Skill **不需要 tag** 就能運作，`ninthday/yaml` 的 build number 走 `git rev-parse HEAD` 也不靠 tag。因此打不打 tag 純粹看你其他需求（例如方便在 GitHub 上切換版本、或別處要用 `git describe`）。
+這個 Skill **不需要 tag** 就能運作，`ninthday/version` 的 build number 走 `git rev-parse HEAD` 也不靠 tag。因此打不打 tag 純粹看你其他需求（例如方便在 GitHub 上切換版本、或別處要用 `git describe`）。
 
 若你決定要打，建議這樣分層：
 
@@ -180,15 +194,6 @@ current:
 大量 lightweight tag 不會讓 repo 變大（它只是一行 ref，會被打包進 `packed-refs`），主要代價是 tag 清單變吵、以及日後要清理時得逐一 `git push --delete`、協作者還需 `git fetch --prune-tags` 才會同步。
 
 推送 tag 記得：`git push --follow-tags`（annotated）或 `git push origin <tag>`（單一 tag）。
-
----
-
-## 關於 `allowed-tools`
-
-Skill 的 `allowed-tools` 限定為一組唯讀 git 指令加 `Read`。兩點提醒：
-
-- 它是**預先核准（pre-approval）**，不是硬性沙箱。若要真正鎖死在唯讀操作，需再搭配專案的 permission **deny** 規則。
-- 此欄位只在 **Claude Code CLI** 生效；透過 Agent SDK 使用時會被忽略，需改用主設定的 `allowedTools`。
 
 ---
 
