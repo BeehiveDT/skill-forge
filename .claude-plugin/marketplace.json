@@ -16,6 +16,13 @@
       ]
     },
     {
+      "name": "engineer-skills",
+      "source": "./",
+      "skills": [
+        "./skills/upgrade-laravel"
+      ]
+    },
+    {
       "name": "seo-skills",
       "source": "./",
       "skills": [
