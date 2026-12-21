@@ -1,6 +1,6 @@
 # agri-build-note
 
-一個比較 **上一次版本 bump 到這一次 bump** 之間所有變更的 Claude Code Skill，產生 Keep a Changelog 風格的 Markdown 草稿，經使用者確認後寫入 `CHANGELOG.md`（若不存在則自動建立）。
+一個比較 **上一次版本 bump 到這一次 bump** 之間所有變更的 Claude Code Skill，產生 Keep a Changelog 風格的 Markdown 變更紀錄並直接寫入 `CHANGELOG.md`（若不存在則自動建立）。
 
 適用於在 Laravel 專案中使用 [`ninthday/version`](https://packagist.org/packages/ninthday/version) 管理版本（`config/version.yaml`）的情境，也支援其他常見版本檔格式。
 
@@ -20,14 +20,14 @@ npx -y skills@latest add BeehiveDT/skill-forge -g -a codex -s agri-build-note
 
 - 讀取版本檔，取得目前版本 `V_current`。
 - 往回追出「版本值上一次不同」的那個 commit，作為錨點 `A`。
-- 列出 `A..HEAD` 之間的所有 commit，歸類後先在對話中輸出 Markdown 草稿供確認。
-- 確認後將該版本區塊寫入 `CHANGELOG.md` 的第一個 `# ` 大標題之後（檔案不存在時自動建立）。
+- 列出 `A..HEAD` 之間的所有 commit，歸類整理成版本變更區塊。
+- 直接將該版本區塊寫入 `CHANGELOG.md` 的第一個 `# ` 大標題之後（檔案不存在時自動建立），並在對話中回報路徑、版本號與寫入內容。
 
 ## 這個 Skill 不做什麼
 
 - **不需要 git tag**。它的錨點是版本檔，不是 tag。你可以完全不打 tag。
 - 不會修改版本檔、不會幫你 bump 版本。
-- 未經使用者確認前不會修改或建立 `CHANGELOG.md`；範圍內無變更時也不會改動檔案。
+- 範圍內無變更時不會建立或修改 `CHANGELOG.md`；遇到既有相同版本號時也會先停下來詢問，不會直接覆寫。
 - 不是對外的 release notes 產生器——它**保留**內部變更（見下方分類說明）。
 
 ---
@@ -93,8 +93,7 @@ current:
 
 1. 這一輪要納入的 commit 都已進入分支。
 2. 修改 `config/version.yaml` 的 `current`，bump 到新版本（例如 `1.3.2` → `1.3.3`）。
-3. **執行 Skill**（版本檔已改，commit 與否皆可）。
-4. 檢視對話中的變更草稿，確認無誤（或要求調整）後，由 Skill 寫入 `CHANGELOG.md`。
+3. **執行 Skill**（版本檔已改，commit 與否皆可），Skill 會直接寫入 `CHANGELOG.md` 並在對話中回報結果與寫入內容。
 
 ### 觸發方式
 
@@ -108,7 +107,7 @@ current:
 
 ## 輸出格式
 
-- 先在對話以一段 fenced Markdown code block 呈現草稿並說明預計更新或建立 `CHANGELOG.md`，等使用者確認後才寫入檔案。
+- 直接寫入 `CHANGELOG.md`（若無重複版本號），完成後在對話中回報建立或更新的檔案路徑、版本號，並以一段 fenced Markdown code block 附上剛寫入的內容。
 - 開頭是版本與日期標題 ``## `v<V_current>` (<YYYY-MM-DD>)``（保證只有單一 `v` 前綴），日期為執行當日的 ISO 8601 日曆日期。
 - 只包含**非空**的分類，顯示順序固定為 `Added → Changed → Deprecated → Removed → Fixed → Security → Internal`。
 - breaking change 放進最相關的分類，bullet 前綴 `**Breaking:**`，不另開分類。
@@ -135,7 +134,7 @@ current:
 
 - 預設寫入 repo 根目錄的 `CHANGELOG.md`（除非使用者另行指定路徑）。
 - `<Repo-name>` 來源：優先由 `git remote get-url origin` 解析 repo 名稱（去掉網址前綴與 `.git`，保留原大小寫）；若無 `origin` remote，退回使用 git 根目錄名稱。
-- **檔案不存在**：自動建立 `CHANGELOG.md`，開頭為 `# <Repo-name> Changelog`，空一行後填入確認的版本區塊。
+- **檔案不存在**：自動建立 `CHANGELOG.md`，開頭為 `# <Repo-name> Changelog`，空一行後填入新版本區塊。
 - **檔案已存在**：
   - 先檢查是否已有相同版本號（`v<V_current>`）的 `## ` 區塊；若有，停下來詢問使用者要取代該版本區塊或中止。
   - 嚴格插入在第一個 `# ` 大標題之後（前後以空行分隔）。
@@ -173,7 +172,7 @@ current:
 | **版本檔異動未進 git 歷史** | 錨點靠 git 歷史尋找，若舊版本從未 commit 過就找不到錨點，會退回完整歷史。 |
 | **多個版本檔並存** | 跨層級時自動採用優先序較高者；僅同層級並存且版本不一致時停下來詢問。 |
 | **大型 diff** | 先看 `--stat`，必要時才讀特定檔案的完整 diff，避免灌爆 context。 |
-| **`CHANGELOG.md` 不存在** | 確認草稿後自動建立，開頭為 `# <Repo-name> Changelog`，空一行接新版本區塊。 |
+| **`CHANGELOG.md` 不存在** | 自動建立，開頭為 `# <Repo-name> Changelog`，空一行接新版本區塊。 |
 | **既有 `CHANGELOG.md` 沒有 `#` 大標題** | 先在最上方補上 `# <Repo-name> Changelog`，再插入新版本區塊並保留原有內容。 |
 | **既有 `CHANGELOG.md` 在 `#` 後有前言文字** | 嚴格插入在第一個 `# ` 大標題正後方（前言之前）。 |
 | **既有 `CHANGELOG.md` 已有相同版本號** | 停下來詢問使用者要取代既有版本區塊或中止，不會直接覆寫或重複插入。 |

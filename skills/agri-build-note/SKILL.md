@@ -1,10 +1,10 @@
 ---
 name: agri-build-note
-description: Summarize changes since the previous version bump and prepend the confirmed entry to CHANGELOG.md.
+description: Summarize changes since the previous version bump and prepend the entry to CHANGELOG.md.
 disable-model-invocation: true
 metadata:
   author: Tuvix Shih
-  version: "2026.12.08"
+  version: "2026.12.21"
 ---
 
 ## Anchor and precondition
@@ -55,7 +55,7 @@ Merge duplicate or related commits into a single outcome and classify each using
 
 Mark a breaking change by prefixing its bullet with `**Breaking:**` inside its matching category.
 
-## Draft the entry
+## Format the entry
 
 ### Writing rules
 
@@ -76,7 +76,7 @@ Keep category headings (`Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `S
 
 Leave `CHANGELOG.md` untouched (do not create or edit it) and reply with a single plain-text line in the resolved language — e.g., English: `No changes since the previous bump (v<V_current>).` or Traditional Chinese: `自上次版本 bump 以來沒有變更（v<V_current>）。`. Stop here.
 
-### Draft format and confirmation gate
+### Entry format
 
 Format the entry with a single version-and-date heading (`<YYYY-MM-DD>` is today's ISO 8601 date; anchor `A` is not shown), followed only by non-empty category headings in display order:
 
@@ -94,21 +94,18 @@ Format the entry with a single version-and-date heading (`<YYYY-MM-DD>` is today
 
 ### Internal
 - One change
+
 ```
-
-Present the drafted entry in a single fenced Markdown code block, state whether `CHANGELOG.md` will be updated or created, and ask the user to confirm before writing.
-
-**Stop here and wait for confirmation.** Revise and re-confirm if the user requests edits; if the user declines writing, stop without modifying `CHANGELOG.md`.
 
 ## Write to CHANGELOG.md
 
-Run this phase only after explicit user confirmation. Target `<repo-root>/CHANGELOG.md` unless the user specifies another path.
+Write the entry directly to `<repo-root>/CHANGELOG.md` unless the user specifies another path.
 
 When a new top-level heading is needed, derive `<Repo-name>` from `git remote get-url origin` (strip the URL/path prefix and trailing `.git`, preserving original casing); if no `origin` remote exists, fall back to `basename "$(git rev-parse --show-toplevel)"`.
 
-1. **If `CHANGELOG.md` does not exist:** create it with `# <Repo-name> Changelog`, a blank line, and the confirmed entry (ending with a newline).
+1. **If `CHANGELOG.md` does not exist:** create it with `# <Repo-name> Changelog`, a blank line, and the entry (ending with a newline).
 2. **If `CHANGELOG.md` exists:**
    - **Duplicate version check:** scan for an existing `## ` heading matching `v<V_current>` (such as ``## `v1.3.3` ``, `## [1.3.3]`, `## v1.3.3`, or `## 1.3.3`). If found, stop and ask the user whether to replace that version section (from its `## ` heading up to, not including, the next `## ` heading or EOF) or abort; act only on their choice.
-   - **Insertion position:** find the first level-1 ATX heading (`^# `). Insert the confirmed entry strictly after that heading line, separated by one blank line before and one blank line after (before any following content).
-   - **Missing `# ` heading:** prepend `# <Repo-name> Changelog`, a blank line, the confirmed entry, and a blank line before the existing content (if the file is empty or whitespace-only, write the same content as step 1).
-3. **Verify and report:** confirm `CHANGELOG.md` contains the exact confirmed entry in the expected position, then reply concisely with the updated file path and version (`v<V_current>`).
+   - **Insertion position:** find the first level-1 ATX heading (`^# `). Insert the entry strictly after that heading line, separated by one blank line before and one blank line after (before any following content).
+   - **Missing `# ` heading:** prepend `# <Repo-name> Changelog`, a blank line, the entry, and a blank line before the existing content (if the file is empty or whitespace-only, write the same content as step 1).
+3. **Verify and report:** confirm `CHANGELOG.md` contains the exact entry in the expected position, then reply with the created or updated file path, version (`v<V_current>`), and the written entry in a fenced Markdown code block.
